@@ -33,3 +33,23 @@ def resolve_path_within_directory(
         raise ValueError("file does not exist")
 
     return resolved_path
+
+
+def resolve_directory_within_directory(
+    base_dir: str,
+    unsafe_path: str,
+) -> str:
+    # Directory counterpart of resolve_path_within_directory, for callers
+    # that delete a whole directory (e.g. a task directory by task_id).
+    # The target directory may not exist yet, so require_file stays off;
+    # the resolved path must additionally not be the base directory
+    # itself, otherwise an id like "." would pass containment and the
+    # caller would remove every task under the base.
+    resolved_path = resolve_path_within_directory(
+        base_dir, unsafe_path, require_file=False
+    )
+
+    if resolved_path == os.path.realpath(base_dir):
+        raise ValueError("path resolves to the allowed directory itself")
+
+    return resolved_path
