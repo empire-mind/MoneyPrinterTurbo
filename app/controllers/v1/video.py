@@ -105,6 +105,23 @@ def _resolve_path_within_directory(base_dir: str, unsafe_path: str, request_id: 
         )
 
 
+def _resolve_directory_within_directory(
+    base_dir: str, unsafe_path: str, request_id: str
+) -> str:
+    try:
+        return file_security.resolve_directory_within_directory(base_dir, unsafe_path)
+    except ValueError as exc:
+        logger.warning(
+            f"reject unsafe directory path, request_id: {request_id}, "
+            f"path: {unsafe_path}, error: {exc!s}"
+        )
+        raise HttpException(
+            task_id=request_id,
+            status_code=403,
+            message=f"{request_id}: invalid directory path",
+        )
+
+
 def _public_task_data(task: dict) -> dict:
     """复制任务状态并移除仅用于服务端进程协调的内部字段。"""
     public_task = dict(task)
@@ -354,7 +371,9 @@ def delete_video(request: Request, task_id: str = Path(..., description="Task ID
             )
 
         tasks_dir = utils.task_dir()
-        current_task_dir = os.path.join(tasks_dir, task_id)
+        current_task_dir = _resolve_directory_within_directory(
+            tasks_dir, task_id, request_id
+        )
         if os.path.exists(current_task_dir):
             try:
                 shutil.rmtree(current_task_dir)
